@@ -1,21 +1,67 @@
-# 千问 App Demo
+# 千问 App Demo · Android 与 Web 流式对话
 
-面向 Android 客户端面试展示的千问多端聊天 Demo。项目以 **Android 原生客户端** 为主展示端，同时提供 Web 备用闭环、iOS 原生工程和 Fastify 服务端，四端共享同一套 HTTP/SSE API 合同。
+**现场没配模型密钥，也能演示一条回复如何逐段出现在屏幕上。** 用 Kotlin 和 Jetpack Compose 展示取消、重试和会话恢复，或先在浏览器里跑通同一套 SSE 接口。
 
-> 定位：可本地复现、可现场演示、可解释 Android 客户端工程能力的 AI App Demo。
+[本地启动](#快速复现) · [Android 操作指南](docs/android-demo-guide.md) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
 
-## 演示截图
+![本机实录，Web 向 Fastify 发出请求，模拟回复逐段渲染为 Markdown 列表和可复制的 TypeScript 代码](docs/screenshots/web-stream.gif)
 
-| Android 原生主展示端 | Web 备用端 |
-| --- | --- |
-| ![Android 千问聊天页](docs/screenshots/qwen-android-chat.png) | ![Web 千问聊天页](docs/screenshots/qwen-web-chat.png) |
+*Web 实录使用本地 mock。切换到真实千问时，客户端沿用相同的事件格式。*
 
-## 一屏看懂
+## 在 Android 上试三件事
+
+1. 发送问题，观察文字逐段到达，在回复中途取消，再点重试。
+2. 切到另一条会话，返回并检查历史消息。重启客户端，查看本地恢复结果。
+3. 对照 [Web 截图](docs/screenshots/qwen-web-chat.png)，看看同一套接口在不同屏幕上如何呈现。
+
+<p align="center"><img src="docs/screenshots/qwen-android-chat.png" width="234" alt="Android 原生聊天界面，包含多轮消息、重试和输入栏"></p>
+
+## 环境要求
+
+- Node.js 22+，pnpm 10.15.1。
+- Android Studio 或 Android SDK 35，仅运行 Android 时需要。
+- Windows 可执行全部 Web/Server/Android 验证；iOS 构建需 macOS + Xcode。
+
+## 快速复现
+
+在仓库根目录安装依赖。只看 Web 版本时，依次完成以下三步即可。
+
+```bash
+pnpm install
+```
+
+在第一个终端启动服务端。
+
+```bash
+pnpm dev:server
+```
+
+在未配置密钥的环境下，服务端会使用本地模拟回复。访问 [健康检查](http://localhost:8787/health)，确认 `modelMode` 为 `mock`。接入真实千问时，复制 `apps/server/.env.example` 为 `apps/server/.env`，在本地填入密钥并重启服务端。
+
+在第二个终端启动 Web，打开 [localhost:5173](http://localhost:5173)，发送任意一句话。
+
+```bash
+pnpm dev:web
+```
+
+### 启动 Android
+
+保持服务端运行，在 Windows 上使用以下命令。
+
+```bash
+pnpm dev:android
+```
+
+该命令会自动读取 `apps/android/local.properties` 的 SDK 路径，启动或复用 Pixel_7 等 AVD，构建 debug APK，安装到模拟器并打开 App。Android Emulator 默认通过 `http://10.0.2.2:8787` 访问宿主机服务端；如果未先启动 `pnpm dev:server`，App 仍会打开，但聊天会显示离线状态。
+
+也可以用 Android Studio 打开 `apps/android`，选择 Pixel 7 等模拟器运行 `app`。
+
+## 同一条消息经过哪些模块
 
 | 模块 | 技术栈 | 展示重点 |
 | --- | --- | --- |
 | Android | Kotlin、Jetpack Compose、ViewModel、StateFlow、OkHttp、DataStore | 主展示端：会话管理、SSE 流式回复、取消/重试、服务状态、本地恢复。 |
-| Web | React、Vite、TypeScript、Markdown | 备用闭环：会话管理、流式回复、代码块复制、localStorage。 |
+| Web | React、Vite、TypeScript、Markdown | 浏览器端：会话管理、流式回复、代码块复制、localStorage。 |
 | Server | Fastify、TypeScript | `health`、conversation/message CRUD、`chat/stream`、真实千问或 mock fallback。 |
 | iOS | SwiftUI、URLSession、UserDefaults | 原生结构、同一 API 合同、SSE 解析基础。 |
 | Contract | shared DTO、api-client、contract check | 校验 DTO、端点和 `conversation/message/delta/done/error` 事件，避免多端协议漂移。 |
@@ -36,50 +82,6 @@ docs/
   demo-runbook.md
   android-demo-guide.md
 ```
-
-## 环境要求
-
-- Node.js 22+，pnpm 10.15.1。
-- Android Studio 或 Android SDK 35，用于运行 `apps/android`。
-- Windows 可执行全部 Web/Server/Android 验证；iOS 构建需 macOS + Xcode。
-
-## 快速复现
-
-安装依赖：
-
-```bash
-pnpm install
-```
-
-启动服务端：
-
-```bash
-pnpm dev:server
-```
-
-未配置真实 Key 时，服务端会自动使用 mock fallback，保证 Demo 可运行。需要真实千问时，复制 `apps/server/.env.example` 到本地 `apps/server/.env` 并填入 Key。
-
-健康检查：
-
-```bash
-Invoke-RestMethod http://localhost:8787/health
-```
-
-启动 Web：
-
-```bash
-pnpm dev:web
-```
-
-启动 Android：
-
-```bash
-pnpm dev:android
-```
-
-该命令会自动读取 `apps/android/local.properties` 的 SDK 路径，启动或复用 Pixel_7 等 AVD，构建 debug APK，安装到模拟器并打开 App。Android Emulator 默认通过 `http://10.0.2.2:8787` 访问宿主机服务端；如果未先启动 `pnpm dev:server`，App 仍会打开，但聊天会显示离线状态。
-
-也可以用 Android Studio 打开 `apps/android`，选择 Pixel 7 等模拟器运行 `app`。
 
 ## 验证命令
 
