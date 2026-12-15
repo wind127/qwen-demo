@@ -8,31 +8,53 @@
 
 ## 一键部署
 
-把这句话发给能运行终端命令的 AI 助手。
+复制给能操作本机终端的 AI 助手。默认部署电脑浏览器和服务端，使用你自己的千问接口。手机端另见[启动 Android](#启动-android)。
 
 ```text
-在本机用 mock 启动 https://github.com/wind127/qwen-demo 的 Web 和服务端，验证流式回复后给我网址。
+按 https://github.com/wind127/qwen-demo 的 README「正式部署」接入真实千问，验证流式对话并给我入口，缺配置再提示我本机补齐。
 ```
+
+### 正式部署
+
+1. 按下方步骤安装并构建。复用已有配置。检查服务端 [环境变量](#环境变量)，只有缺少有效密钥时才提示用户在本机填写，勿打印密钥或放进 Web 构建。模型或网关与账号不匹配时只提示对应项。
+2. 启动两个服务。检查 [服务状态](http://127.0.0.1:8787/health) 中 `modelMode` 为 `qwen`，再在 [Web](http://127.0.0.1:5173) 发一条无敏感内容的短问题，确认有分段内容并正常结束。请求可能计费。**出现「已切换到本地模拟回复」、固定模拟列表或空回答时，仍未接通**，检查密钥、模型权限和网关后重试。
+3. 给出实际地址、项目目录和两个重启命令。浏览器保存本地会话，服务端上下文只在内存中，重启服务后建议新建对话。此设置用于个人电脑，请勿将未鉴权的接口直接开放到公网。
 
 ## 快速复现
 
-准备 Git、Node.js 22+ 和 pnpm 10.15.1。只看 Web 无需 Android SDK。在可信网络中运行，开发服务默认监听所有网卡。
+准备 Git、Node.js 22+ 和 pnpm 10.15.1。只用 Web 无需 Android SDK。已有仓库在原目录执行安装即可。
 
 ```sh
 git clone https://github.com/wind127/qwen-demo.git
 cd qwen-demo
 pnpm install --frozen-lockfile
-pnpm dev
 ```
 
-1. 打开 [服务状态](http://localhost:8787/health)，确认 `modelMode` 为 `mock`。演示时请使用未设置 `DASHSCOPE_API_KEY` 和 `QWEN_API_KEY` 的环境。
-2. 打开 [Web 对话](http://localhost:5173)，发一句「你好」。看到上图的列表和代码块，就跑通了。按 Ctrl+C 停止两端服务。
+在 `apps/server/.env` 填写 `DASHSCOPE_API_KEY`，电脑单机使用时设 `HOST=127.0.0.1`、`WEB_ORIGIN=http://127.0.0.1:5173`。在 `apps/web/.env.local` 设置 `VITE_API_BASE_URL=http://127.0.0.1:8787`。保留已有配置，端口不同时同步调整这两处地址。运行构建并启动服务端。
 
-要换成真实千问，按[环境变量](#环境变量)配置服务端并重启。只运行后端可用 `pnpm dev:server`，单独启动前端用 `pnpm dev:web`。
+```sh
+pnpm --filter @qianwen/web build
+pnpm start:server
+```
+
+另开终端进入同一仓库根目录，启动本地构建版。
+
+```sh
+pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort
+```
+
+在两个终端分别按 Ctrl+C 停止。下次只需运行 `pnpm start:server` 和上面的 `preview` 命令。改变 Web 的 API 地址后重新构建。
+
+<details>
+<summary>可选 · 开发和无密钥预览</summary>
+
+在可信网络运行 `pnpm dev` 可同时启动开发版前后端，Web 默认监听所有网卡。没有配置任何密钥时使用 `mock`，可检查渲染和交互。分别启动用 `pnpm dev:server` 和 `pnpm dev:web`。
+
+</details>
 
 ### 启动 Android
 
-准备 Android Studio 或 Android SDK 35。Windows 用户请保持服务端运行，另开一个终端进入仓库根目录。
+准备 Android Studio 或 Android SDK 35。模拟器通过宿主机地址访问服务端。真机需在可信局域网中把 `HOST` 和客户端 API 地址调整为手机可达的地址。Windows 用户请保持服务端运行，另开一个终端进入仓库根目录。
 
 ```bash
 pnpm dev:android
@@ -113,7 +135,7 @@ WEB_ORIGIN=http://localhost:5173
 
 `DASHSCOPE_API_KEY` 和 `QWEN_API_KEY` 都为空时会进入 mock fallback。请不要提交真实 `.env` 或 API Key。
 
-## 构建与部署
+## 其他部署选项
 
 Server：
 
