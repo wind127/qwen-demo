@@ -1,52 +1,38 @@
-# 千问 App Demo · Android 与 Web 流式对话
+# 千问 App Demo · 一条流式回复，两块屏幕
 
-**现场没配模型密钥，也能演示一条回复如何逐段出现在屏幕上。** 用 Kotlin 和 Jetpack Compose 展示取消、重试和会话恢复，或先在浏览器里跑通同一套 SSE 接口。
+**在做 AI 聊天客户端？先发一句「你好」，看文字、列表和代码一段段出现。** Android 和 Web 共用一套 SSE 接口。现场没有模型密钥，也能用本地模拟回复调试渲染、取消和重试。
 
-[本地启动](#快速复现) · [Android 操作指南](docs/android-demo-guide.md) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
+**[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
 
-![本机实录，Web 向 Fastify 发出请求，模拟回复逐段渲染为 Markdown 列表和可复制的 TypeScript 代码](docs/screenshots/web-stream.gif)
+![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 
-*Web 实录使用本地 mock。切换到真实千问时，客户端沿用相同的事件格式。*
+## 一键部署
 
-## 在 Android 上试三件事
+把这句话发给能运行终端命令的 AI 助手。
 
-1. 发送问题，观察文字逐段到达，在回复中途取消，再点重试。
-2. 切到另一条会话，返回并检查历史消息。重启客户端，查看本地恢复结果。
-3. 对照 [Web 截图](docs/screenshots/qwen-web-chat.png)，看看同一套接口在不同屏幕上如何呈现。
-
-<p align="center"><img src="docs/screenshots/qwen-android-chat.png" width="234" alt="Android 原生聊天界面，包含多轮消息、重试和输入栏"></p>
-
-## 环境要求
-
-- Node.js 22+，pnpm 10.15.1。
-- Android Studio 或 Android SDK 35，仅运行 Android 时需要。
-- Windows 可执行全部 Web/Server/Android 验证；iOS 构建需 macOS + Xcode。
+```text
+在本机用 mock 启动 https://github.com/wind127/qwen-demo 的 Web 和服务端，验证流式回复后给我网址。
+```
 
 ## 快速复现
 
-在仓库根目录安装依赖。只看 Web 版本时，依次完成以下三步即可。
+准备 Git、Node.js 22+ 和 pnpm 10.15.1。只看 Web 无需 Android SDK。在可信网络中运行，开发服务默认监听所有网卡。
 
-```bash
-pnpm install
+```sh
+git clone https://github.com/wind127/qwen-demo.git
+cd qwen-demo
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-在第一个终端启动服务端。
+1. 打开 [服务状态](http://localhost:8787/health)，确认 `modelMode` 为 `mock`。演示时请使用未设置 `DASHSCOPE_API_KEY` 和 `QWEN_API_KEY` 的环境。
+2. 打开 [Web 对话](http://localhost:5173)，发一句「你好」。看到上图的列表和代码块，就跑通了。按 Ctrl+C 停止两端服务。
 
-```bash
-pnpm dev:server
-```
-
-在未配置密钥的环境下，服务端会使用本地模拟回复。访问 [健康检查](http://localhost:8787/health)，确认 `modelMode` 为 `mock`。接入真实千问时，复制 `apps/server/.env.example` 为 `apps/server/.env`，在本地填入密钥并重启服务端。
-
-在第二个终端启动 Web，打开 [localhost:5173](http://localhost:5173)，发送任意一句话。
-
-```bash
-pnpm dev:web
-```
+要换成真实千问，按[环境变量](#环境变量)配置服务端并重启。只运行后端可用 `pnpm dev:server`，单独启动前端用 `pnpm dev:web`。
 
 ### 启动 Android
 
-保持服务端运行，在 Windows 上使用以下命令。
+准备 Android Studio 或 Android SDK 35。Windows 用户请保持服务端运行，另开一个终端进入仓库根目录。
 
 ```bash
 pnpm dev:android
@@ -55,6 +41,10 @@ pnpm dev:android
 该命令会自动读取 `apps/android/local.properties` 的 SDK 路径，启动或复用 Pixel_7 等 AVD，构建 debug APK，安装到模拟器并打开 App。Android Emulator 默认通过 `http://10.0.2.2:8787` 访问宿主机服务端；如果未先启动 `pnpm dev:server`，App 仍会打开，但聊天会显示离线状态。
 
 也可以用 Android Studio 打开 `apps/android`，选择 Pixel 7 等模拟器运行 `app`。
+
+<p align="center"><img src="docs/screenshots/qwen-android-chat.png" width="234" alt="Android 原生聊天界面，包含多轮消息、重试和输入栏"></p>
+
+试着在回复途中点取消，再重试。切到另一条会话，重启 App 后检查历史消息。可对照 [Web 截图](docs/screenshots/qwen-web-chat.png) 和 [Android 操作指南](docs/android-demo-guide.md)。iOS 构建需要 macOS 与 Xcode。
 
 ## 同一条消息经过哪些模块
 
@@ -110,7 +100,7 @@ xcodebuild -project apps/ios/QianwenApp.xcodeproj -scheme QianwenAppTests -sdk i
 
 ## 环境变量
 
-服务端读取 `apps/server/.env`：
+复制 `apps/server/.env.example` 为 `apps/server/.env` 后，在本机填写 `DASHSCOPE_API_KEY`，保留已有配置。若只用 `QWEN_API_KEY`，请移除配置中空的 `DASHSCOPE_API_KEY` 行，程序会优先读取这一项。系统环境和仓库根目录的 `.env` 优先。
 
 ```text
 DASHSCOPE_API_KEY=
@@ -123,7 +113,7 @@ WEB_ORIGIN=http://localhost:5173
 
 `DASHSCOPE_API_KEY` 和 `QWEN_API_KEY` 都为空时会进入 mock fallback。请不要提交真实 `.env` 或 API Key。
 
-## 本地部署
+## 构建与部署
 
 Server：
 
@@ -138,7 +128,7 @@ Web：
 pnpm --filter @qianwen/web build
 ```
 
-Web 静态产物位于 `apps/web/dist`。部署 Web 时将 `VITE_API_BASE_URL` 指向已部署的 Server；Android 真机演示时将 `QWEN_API_BASE_URL` 改为电脑局域网 IP 或线上 Server 地址。
+Web 静态产物位于 `apps/web/dist`。部署 Web 时，在构建前将 `VITE_API_BASE_URL` 指向已部署的 Server。Android 真机演示时将 `QWEN_API_BASE_URL` 改为电脑局域网 IP 或线上 Server 地址。
 
 ## GitHub 发布自检
 
