@@ -2,7 +2,9 @@
 
 **Building a chat client? Send “你好” and watch the text, lists and code arrive piece by piece.**
 
-[简体中文](README.zh-CN.md) · **[Set up the demo](#set-up-the-demo)** · [Android preview](docs/screenshots/qwen-android-chat.png) · [Demo runbook](docs/demo-runbook.md) · [Architecture](docs/architecture.md)
+**English** · [简体中文](README.zh-CN.md) · **[Set up the demo](#set-up-the-demo)** · [Android preview](docs/screenshots/qwen-android-chat.png) · [Demo runbook](docs/demo-runbook.md) · [Architecture](docs/architecture.md)
+
+![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square)
 
 Android and the web client share one server-sent events (SSE) API. Even without a model key, you can use local mock replies to test rendering, cancellation and retry.
 

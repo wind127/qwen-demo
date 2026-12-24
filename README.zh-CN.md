@@ -2,7 +2,9 @@
 
 **在做 AI 聊天客户端？先发一句「你好」，看文字、列表和代码一段段出现。** Android 和 Web 共用一套 SSE 接口。现场没有模型密钥，也能用本地模拟回复调试渲染、取消和重试。
 
-[English](README.md) · **[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
+[English](README.md) · **简体中文** · **[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
+
+![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square)
 
 ![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 
