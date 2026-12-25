@@ -2,16 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import {
   AlertCircle,
   ArrowUp,
+  Bot,
   Brain,
   Briefcase,
   Check,
   ChevronDown,
+  Code2,
+  Compass,
+  FileText,
   Folder,
   Image,
+  Layers,
+  ListChecks,
   Loader2,
   Menu,
   MessageSquare,
   Mic,
+  Moon,
   MoreHorizontal,
   PanelLeft,
   Pencil,
@@ -20,6 +27,8 @@ import {
   Plus,
   Search,
   Sparkles,
+  Square,
+  Sun,
   Trash2,
   Wifi,
   X
@@ -30,6 +39,9 @@ import { createConversationTitle } from "@qianwen/shared";
 import { MessageBubble } from "./components/MessageBubble";
 
 const LOCAL_STORAGE_KEY = "qianwen-web-state-v1";
+const LOCAL_THEME_KEY = "qianwen-web-theme-v1";
+
+type ThemeMode = "light" | "dark";
 
 interface PersistedState {
   conversations: Conversation[];
@@ -42,8 +54,40 @@ const emptyState: PersistedState = {
   messagesByConversation: {}
 };
 
+const WELCOME_PROMPTS = [
+  {
+    id: "arch",
+    icon: Layers,
+    title: "梳理技术方案",
+    description: "设计多端共用的 SSE 流式协议与断线恢复策略",
+    prompt: "请帮我设计一个 Web、Android、iOS 共用的 SSE 流式对话协议，包含事件类型、断线恢复策略和 TypeScript 客户端示例。"
+  },
+  {
+    id: "code",
+    icon: Code2,
+    title: "解析代码逻辑",
+    description: "实现支持取消控制的流式解析器并说明边界处理",
+    prompt: "请用 TypeScript 写一个支持 AbortController 取消的 SSE 解析函数，并解释边界情况。"
+  },
+  {
+    id: "plan",
+    icon: FileText,
+    title: "整理结构化文档",
+    description: "用 Markdown 表格与清单输出可执行联调排期",
+    prompt: "请用 Markdown 表格整理一份三周多端联调计划，包含里程碑、风险点和验收标准。"
+  },
+  {
+    id: "deep",
+    icon: Compass,
+    title: "拆解复杂问题",
+    description: "分析弱网环境下的本地缓存持久化与同步方案",
+    prompt: "请一步一步分析弱网环境下移动端聊天应用的本地缓存与同步策略。"
+  }
+] as const;
+
 export function App() {
   const initialState = useMemo(loadPersistedState, []);
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [conversations, setConversations] = useState<Conversation[]>(initialState.conversations);
   const [messagesByConversation, setMessagesByConversation] = useState<Record<string, ChatMessage[]>>(
     initialState.messagesByConversation
@@ -90,6 +134,21 @@ export function App() {
   const showNotice = useCallback((message: string) => {
     setNotice(message);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(LOCAL_THEME_KEY, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const textarea = draftInputRef.current;
+    if (!textarea) {
+      return;
+    }
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 168)}px`;
+  }, [draft]);
 
   useEffect(() => {
     if (!notice) {
@@ -398,12 +457,22 @@ export function App() {
   }, [showNotice]);
 
   const toggleSidebar = useCallback(() => {
+    if (isMobileSidebarOpen) {
+      setIsMobileSidebarOpen(false);
+      showNotice("会话栏已收起。");
+      return;
+    }
+
     setIsSidebarCollapsed((current) => {
       const next = !current;
       showNotice(next ? "会话栏已收起。" : "会话栏已展开。");
       return next;
     });
-  }, [showNotice]);
+  }, [isMobileSidebarOpen, showNotice]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
+  }, []);
 
   const openSidebar = useCallback(() => {
     setIsSidebarCollapsed(false);
@@ -467,22 +536,33 @@ export function App() {
         .filter(Boolean)
         .join(" ")}
     >
+      <div
+        className="sidebar-backdrop"
+        aria-hidden="true"
+        onClick={() => setIsMobileSidebarOpen(false)}
+      />
+
       <aside className="sidebar" aria-label="会话列表">
         <div className="brand">
-          <h1>千问</h1>
+          <div className="brand-lockup">
+            <span className="brand-mark" aria-hidden="true">
+              <Sparkles size={16} strokeWidth={2.2} />
+            </span>
+            <h1>千问</h1>
+          </div>
           <div className="sidebar-top-actions">
             <button type="button" aria-label="搜索入口" title="搜索" onClick={focusSearch}>
-              <Search size={18} />
+              <Search size={17} strokeWidth={1.9} />
             </button>
             <button type="button" aria-label="收起侧边栏" title="收起" onClick={toggleSidebar}>
-              <PanelLeft size={18} />
+              <PanelLeft size={17} strokeWidth={1.9} />
             </button>
           </div>
         </div>
 
         <div className="quick-create-row">
           <button className="primary-action" type="button" onClick={handleNewConversation} aria-label="新建会话">
-            <Plus size={18} />
+            <Plus size={17} strokeWidth={2.2} />
             <span>新建对话</span>
           </button>
           <button
@@ -492,12 +572,12 @@ export function App() {
             title="快捷入口"
             onClick={() => void handleNewConversation()}
           >
-            <MessageSquare size={18} />
+            <MessageSquare size={17} strokeWidth={1.9} />
           </button>
         </div>
 
         <label className="conversation-search">
-          <Search size={16} />
+          <Search size={15} strokeWidth={2} />
           <input
             ref={searchInputRef}
             value={searchQuery}
@@ -505,18 +585,28 @@ export function App() {
             placeholder="搜索会话"
             aria-label="搜索会话"
           />
+          {searchQuery ? (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="清除搜索"
+              onClick={() => setSearchQuery("")}
+            >
+              <X size={14} strokeWidth={2} />
+            </button>
+          ) : null}
         </label>
 
         <nav className="workspace-nav" aria-label="千问导航">
           <button type="button" onClick={() => showNotice("我的空间会保留当前浏览器中的会话与消息。")}>
-            <Folder size={18} />
+            <Folder size={17} strokeWidth={1.9} />
             <span>我的空间</span>
           </button>
           <button
             type="button"
             onClick={() => appendDraftTemplate("请以智能体工作流拆解这个任务：", "已插入智能体任务模板。")}
           >
-            <Sparkles size={18} />
+            <Bot size={17} strokeWidth={1.9} />
             <span>智能体</span>
           </button>
         </nav>
@@ -526,7 +616,7 @@ export function App() {
         <div className="conversation-list">
           {filteredConversations.length === 0 ? (
             <div className="empty-list">
-              <MessageSquare size={18} />
+              <MessageSquare size={16} strokeWidth={1.85} />
               <span>{conversations.length === 0 ? "还没有历史会话" : "没有匹配会话"}</span>
             </div>
           ) : (
@@ -550,10 +640,10 @@ export function App() {
                       autoFocus
                     />
                     <button type="submit" aria-label="保存会话名称" title="保存">
-                      <Check size={15} />
+                      <Check size={15} strokeWidth={2.2} />
                     </button>
                     <button type="button" onClick={cancelRenameConversation} aria-label="取消重命名" title="取消">
-                      <X size={15} />
+                      <X size={15} strokeWidth={2} />
                     </button>
                   </form>
                 ) : (
@@ -563,9 +653,9 @@ export function App() {
                       type="button"
                       onClick={() => void selectConversation(conversation.id)}
                     >
-                      <span>
-                        {conversation.pinned ? <Pin size={13} /> : null}
-                        {conversation.title}
+                      <span className="conversation-title-row">
+                        {conversation.pinned ? <Pin className="pin-indicator" size={12} strokeWidth={2.2} /> : null}
+                        <span className="conversation-title-text">{conversation.title}</span>
                       </span>
                       <time>{formatTime(conversation.updatedAt)}</time>
                     </button>
@@ -576,7 +666,7 @@ export function App() {
                         aria-label={conversation.pinned ? "取消置顶" : "置顶会话"}
                         title={conversation.pinned ? "取消置顶" : "置顶"}
                       >
-                        {conversation.pinned ? <PinOff size={15} /> : <Pin size={15} />}
+                        {conversation.pinned ? <PinOff size={14} strokeWidth={1.9} /> : <Pin size={14} strokeWidth={1.9} />}
                       </button>
                       <button
                         type="button"
@@ -584,7 +674,7 @@ export function App() {
                         aria-label="重命名会话"
                         title="重命名"
                       >
-                        <Pencil size={15} />
+                        <Pencil size={14} strokeWidth={1.9} />
                       </button>
                       <button
                         type="button"
@@ -592,7 +682,7 @@ export function App() {
                         aria-label="删除会话"
                         title="删除"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} strokeWidth={1.9} />
                       </button>
                       <button
                         type="button"
@@ -600,7 +690,7 @@ export function App() {
                         title="更多"
                         onClick={() => showNotice("当前行已提供置顶、重命名和删除操作。")}
                       >
-                        <MoreHorizontal size={15} />
+                        <MoreHorizontal size={14} strokeWidth={1.9} />
                       </button>
                     </div>
                   </>
@@ -610,8 +700,14 @@ export function App() {
           )}
         </div>
 
-        <div className="server-status">
-          <Wifi size={16} />
+        <div
+          className={[
+            "server-status",
+            health ? "is-online" : isBooting ? "is-booting" : "is-offline"
+          ].join(" ")}
+        >
+          <span className="status-indicator" aria-hidden="true" />
+          <Wifi size={14} strokeWidth={2} aria-hidden="true" />
           <span>{health ? `服务端 ${health.modelMode}` : isBooting ? "连接中" : "离线缓存"}</span>
         </div>
       </aside>
@@ -620,37 +716,49 @@ export function App() {
         <header className="chat-header">
           <div className="chat-title-stack">
             <button className="mobile-menu-button" type="button" aria-label="打开侧边栏" onClick={openSidebar}>
-              <Menu size={22} />
+              <Menu size={20} strokeWidth={1.9} />
             </button>
             <button className="model-selector" type="button" aria-label="切换模型" onClick={() => void handleRefreshHealth()}>
               <span>Qwen3.5-千问</span>
-              <ChevronDown size={16} />
+              <ChevronDown size={15} strokeWidth={2} />
             </button>
+            <span className="header-divider" aria-hidden="true" />
             <h2>{selectedConversation?.title ?? "选择或新建一个会话"}</h2>
           </div>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => void handleClearMessages()}
-            disabled={!selectedConversationId || selectedMessages.length === 0}
-            aria-label="清空会话"
-            title="清空会话"
-          >
-            <Trash2 size={18} />
-          </button>
+          <div className="chat-header-actions">
+            <button
+              className="icon-button"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "切换浅色模式" : "切换深色模式"}
+              title={theme === "dark" ? "切换浅色模式" : "切换深色模式"}
+            >
+              {theme === "dark" ? <Sun size={17} strokeWidth={1.9} /> : <Moon size={17} strokeWidth={1.9} />}
+            </button>
+            <button
+              className="icon-button"
+              type="button"
+              onClick={() => void handleClearMessages()}
+              disabled={!selectedConversationId || selectedMessages.length === 0}
+              aria-label="清空会话"
+              title="清空会话"
+            >
+              <Trash2 size={17} strokeWidth={1.9} />
+            </button>
+          </div>
         </header>
 
         <div className="feedback-slot">
           {notice ? (
             <div className="notice-banner" role="status">
-              <Sparkles size={18} />
+              <Sparkles size={16} strokeWidth={2} />
               <span>{notice}</span>
             </div>
           ) : null}
 
           {error ? (
             <div className="error-banner" role="alert">
-              <AlertCircle size={18} />
+              <AlertCircle size={16} strokeWidth={2} />
               <span>{error}</span>
               {failedPrompt ? (
                 <button type="button" onClick={() => void handleSend(failedPrompt)} disabled={isSending}>
@@ -664,109 +772,159 @@ export function App() {
         <div className="messages" aria-live="polite">
           {selectedMessages.length === 0 ? (
             <div className="welcome">
-              <h3>你好，我是千问</h3>
-              <p>可以向我提问、让我解释代码，或请我用 Markdown 整理方案。</p>
+              <div className="welcome-hero">
+                <div className="welcome-emblem" aria-hidden="true">
+                  <Sparkles size={24} strokeWidth={1.9} />
+                </div>
+                <h3>你好，我是千问</h3>
+                <p>可以向我提问、让我解释代码，或请我用 Markdown 整理方案。</p>
+              </div>
+              <div className="starter-grid" aria-label="推荐开场问题">
+                {WELCOME_PROMPTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="starter-card"
+                      disabled={isSending}
+                      onClick={() => void handleSend(item.prompt)}
+                    >
+                      <span className="starter-icon" aria-hidden="true">
+                        <Icon size={16} strokeWidth={1.9} />
+                      </span>
+                      <span className="starter-copy">
+                        <span className="starter-title">{item.title}</span>
+                        <span className="starter-desc">{item.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
-            selectedMessages.map((message) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                onNotice={showNotice}
-                onRegenerate={regenerateAssistantReply}
-                onUseAsDraft={useAssistantReplyAsDraft}
-              />
-            ))
+            <div className="message-thread">
+              {selectedMessages.map((message) => (
+                <MessageBubble
+                  key={message.id}
+                  message={message}
+                  onNotice={showNotice}
+                  onRegenerate={regenerateAssistantReply}
+                  onUseAsDraft={useAssistantReplyAsDraft}
+                />
+              ))}
+            </div>
           )}
           <div ref={messagesEndRef} className="messages-end" />
         </div>
 
-        <form
-          className="composer"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSend();
-          }}
-        >
-          <textarea
-            ref={draftInputRef}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void handleSend();
-              }
+        <div className="composer-dock">
+          <form
+            className="composer"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSend();
             }}
-            placeholder="给千问发送消息..."
-            rows={2}
-          />
-          <div className="composer-toolbar" aria-label="输入工具栏">
-            <div className="composer-tools">
-              <button
-                type="button"
-                className="tool-icon"
-                aria-label="添加内容"
-                onClick={() => appendDraftTemplate("请基于这段资料继续分析：", "已插入资料分析模板。")}
-              >
-                <Plus size={20} />
-              </button>
-              <button
-                type="button"
-                className="tool-chip"
-                onClick={() => appendDraftTemplate("请帮我拆成待办清单：", "已插入任务助理模板。")}
-              >
-                <Sparkles size={17} />
-                <span>任务助理</span>
-              </button>
-              <button
-                type="button"
-                className="tool-chip"
-                onClick={() => appendDraftTemplate("请一步一步思考：", "已插入思考模板。")}
-              >
-                <Brain size={17} />
-                <span>思考</span>
-              </button>
-              <button
-                type="button"
-                className="tool-chip"
-                onClick={() => appendDraftTemplate("请给出可执行办事方案：", "已插入办事模板。")}
-              >
-                <Briefcase size={17} />
-                <span>办事</span>
-              </button>
-              <button
-                type="button"
-                className="tool-chip"
-                onClick={() => appendDraftTemplate("请帮我写一段 AI 生图提示词：", "已插入 AI 生图提示词模板。")}
-              >
-                <Image size={17} />
-                <span>AI 生图</span>
-              </button>
-            </div>
-            <div className="composer-actions">
-              {isSending ? (
-                <button type="button" className="cancel-button" onClick={handleCancelSend} aria-label="取消生成">
-                  <X size={18} />
+          >
+            <textarea
+              ref={draftInputRef}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void handleSend();
+                }
+              }}
+              placeholder="给千问发送消息..."
+              rows={1}
+            />
+            <div className="composer-toolbar" aria-label="输入工具栏">
+              <div className="composer-tools">
+                <button
+                  type="button"
+                  className="tool-icon"
+                  aria-label="添加内容"
+                  title="添加资料模板"
+                  onClick={() => appendDraftTemplate("请基于这段资料继续分析：", "已插入资料分析模板。")}
+                >
+                  <Plus size={18} strokeWidth={2} />
                 </button>
-              ) : null}
-              <button
-                type="button"
-                className="mic-button"
-                aria-label="语音输入"
-                onClick={() => appendDraftTemplate("请把下面这段语音转写内容整理成要点：", "已插入语音整理模板。")}
-              >
-                <Mic size={18} />
-              </button>
-              <button className="send-button" type="submit" disabled={!draft.trim() || isSending} aria-label="发送消息">
-                {isSending ? <Loader2 className="spinning" size={18} /> : <ArrowUp size={20} />}
-              </button>
+                <button
+                  type="button"
+                  className="tool-chip"
+                  onClick={() => appendDraftTemplate("请帮我拆成待办清单：", "已插入任务助理模板。")}
+                >
+                  <ListChecks size={15} strokeWidth={1.9} />
+                  <span>任务助理</span>
+                </button>
+                <button
+                  type="button"
+                  className="tool-chip"
+                  onClick={() => appendDraftTemplate("请一步一步思考：", "已插入思考模板。")}
+                >
+                  <Brain size={15} strokeWidth={1.9} />
+                  <span>思考</span>
+                </button>
+                <button
+                  type="button"
+                  className="tool-chip"
+                  onClick={() => appendDraftTemplate("请给出可执行办事方案：", "已插入办事模板。")}
+                >
+                  <Briefcase size={15} strokeWidth={1.9} />
+                  <span>办事</span>
+                </button>
+                <button
+                  type="button"
+                  className="tool-chip"
+                  onClick={() => appendDraftTemplate("请帮我写一段 AI 生图提示词：", "已插入 AI 生图提示词模板。")}
+                >
+                  <Image size={15} strokeWidth={1.9} />
+                  <span>AI 生图</span>
+                </button>
+              </div>
+              <div className="composer-actions">
+                {isSending ? (
+                  <button type="button" className="cancel-button" onClick={handleCancelSend} aria-label="取消生成" title="停止生成">
+                    <Square size={13} fill="currentColor" strokeWidth={2} />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="mic-button"
+                  aria-label="语音输入"
+                  title="语音整理模板"
+                  onClick={() => appendDraftTemplate("请把下面这段语音转写内容整理成要点：", "已插入语音整理模板。")}
+                >
+                  <Mic size={17} strokeWidth={1.9} />
+                </button>
+                <button className="send-button" type="submit" disabled={!draft.trim() || isSending} aria-label="发送消息">
+                  {isSending ? <Loader2 className="spinning" size={17} strokeWidth={2.2} /> : <ArrowUp size={18} strokeWidth={2.3} />}
+                </button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </section>
     </main>
   );
+}
+
+function loadInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(LOCAL_THEME_KEY);
+    if (saved === "light" || saved === "dark") {
+      return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  return "light";
 }
 
 function loadPersistedState(): PersistedState {

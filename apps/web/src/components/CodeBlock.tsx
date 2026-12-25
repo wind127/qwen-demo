@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Terminal } from "lucide-react";
 
 interface CodeBlockProps {
   code: string;
@@ -14,7 +14,7 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
       return;
     }
 
-    const timer = window.setTimeout(() => setCopied(false), 1500);
+    const timer = window.setTimeout(() => setCopied(false), 1600);
     return () => window.clearTimeout(timer);
   }, [copied]);
 
@@ -25,10 +25,18 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
 
   return (
     <figure className="code-block">
-      <figcaption>
-        <span>{language ?? "code"}</span>
-        <button type="button" onClick={() => void copyCode()} aria-label="复制代码">
-          {copied ? <Check size={15} /> : <Copy size={15} />}
+      <figcaption className="code-block-header">
+        <span className="code-lang">
+          <Terminal size={13} strokeWidth={2} aria-hidden="true" />
+          <span>{language ?? "code"}</span>
+        </span>
+        <button
+          type="button"
+          className={copied ? "code-copy-btn copied" : "code-copy-btn"}
+          onClick={() => void copyCode()}
+          aria-label="复制代码"
+        >
+          {copied ? <Check size={14} strokeWidth={2.2} /> : <Copy size={14} strokeWidth={1.9} />}
           <span>{copied ? "已复制" : "复制"}</span>
         </button>
       </figcaption>
