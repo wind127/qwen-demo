@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文** · **[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
 
-![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square)
+![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
 
 ![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 
