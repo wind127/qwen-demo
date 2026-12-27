@@ -1,40 +1,28 @@
-# Qwen App Demo · One streaming reply on two screens
-
-**Building a chat client? Send “你好” and watch the text, lists and code arrive piece by piece.**
+# Qwen chat demo · One stream, three clients
 
 **English** · [简体中文](README.zh-CN.md) · **[Set up the demo](#set-up-the-demo)** · [Android preview](docs/screenshots/qwen-android-chat.png) · [Demo runbook](docs/demo-runbook.md) · [Architecture](docs/architecture.md)
 
-![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
-
-Android and the web client share one server-sent events (SSE) API. Even without a model key, you can use local mock replies to test rendering, cancellation and retry.
+**Building a chat client? Test a partial reply before you spend a token.** Stream a list and a code block into the web UI, cancel mid-answer and retry. Android, web and iOS share the same server-sent events (SSE) API.
 
 ![A Fastify server streams a mock reply. The browser renders a list and a TypeScript code block with a copy button.](docs/screenshots/web-stream.gif)
 
 ## Set up the demo
 
-Give this prompt to an assistant that can run commands locally. The default setup connects the desktop browser and server to your own Qwen endpoint. For a phone, see [Run on Android](#run-on-android).
-
 ```text
-Follow “Connect to Qwen” in the README at https://github.com/wind127/qwen-demo. Connect the live Qwen service, verify a streaming conversation and give me the URL. Ask me to fill in missing settings locally.
+Follow https://github.com/wind127/qwen-demo to run the key-free local web demo, verify a mock SSE reply and give me the URL.
 ```
-
-### Connect to Qwen
-
-1. Install and build as described below. Reuse existing settings. Check the server [environment variables](#environment-variables). Ask for a key locally only if a valid one is missing. Never print it or include it in the web build. If the model or gateway doesn't match the account, ask only about that setting.
-2. Start both services. Check that [server health](http://127.0.0.1:8787/health) reports `modelMode` as `qwen`. Send a short, nonsensitive question in the [web client](http://127.0.0.1:5173). Verify that content arrives in chunks and the reply finishes normally. Requests may cost money. **A fallback notice (已切换到本地模拟回复), the fixed mock list or an empty response means the live connection is still unverified.** Check the key, model permissions and gateway before retrying.
-3. Return the actual URLs, project directory and both restart commands. The browser saves local conversations. The server keeps context in memory, so start a fresh conversation after restarting it. This setup is for a personal computer. Keep the unauthenticated API off the public internet.
 
 ## Quick start
 
-Use Git, Node.js 22.12+ and pnpm 10.15.1. The web client alone needs no Android SDK. For an existing checkout, run the install command in the original directory.
+Start with a fresh checkout, Git, Node.js 22.12+ and pnpm 10.15.1. Leave both `DASHSCOPE_API_KEY` and `QWEN_API_KEY` unset in the shell and project for the mock demo. No Android SDK or paid call is needed.
 
 ```sh
 git clone https://github.com/wind127/qwen-demo.git
 cd qwen-demo
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 ```
 
-Set `DASHSCOPE_API_KEY` in `apps/server/.env`. For use on one machine, also set `HOST=127.0.0.1` and `WEB_ORIGIN=http://127.0.0.1:5173`. In `apps/web/.env.local` set `VITE_API_BASE_URL=http://127.0.0.1:8787`. Keep any existing configuration and adjust the two addresses together if you use different ports. Build the client and start the server.
+In `apps/server/.env` set `HOST=127.0.0.1` and `WEB_ORIGIN=http://127.0.0.1:5173` on separate lines. In `apps/web/.env.local` set `VITE_API_BASE_URL=http://127.0.0.1:8787`. Keep existing settings if reusing a checkout.
 
 ```sh
 pnpm --filter @qianwen/web build
@@ -47,7 +35,19 @@ Open a second terminal in the same repository root and serve the local build.
 pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort
 ```
 
+Check [server health](http://127.0.0.1:8787/health) for `modelMode` set to `mock`. Send “你好” in the [web client](http://127.0.0.1:5173) and watch the reply arrive in chunks.
+
 Press Ctrl+C in each terminal to stop. Next time, run `pnpm start:server` and the `preview` command above. Rebuild the web client whenever its API address changes.
+
+![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
+
+### Connect to Qwen
+
+For real replies, set `DASHSCOPE_API_KEY` in `apps/server/.env` and restart the server. Keep the key on the server. Charges may apply.
+
+1. Install and build as described above. Reuse existing settings. Check the server [environment variables](#environment-variables). Ask for a key locally only if a valid one is missing. Never print it or include it in the web build. If the model or gateway doesn't match the account, ask only about that setting.
+2. Start both services. Check that [server health](http://127.0.0.1:8787/health) reports `modelMode` as `qwen`. Send a short, nonsensitive question in the [web client](http://127.0.0.1:5173). Verify that content arrives in chunks and the reply finishes normally. Requests may cost money. **A fallback notice (已切换到本地模拟回复), the fixed mock list or an empty response means the live connection is still unverified.** Check the key, model permissions and gateway before retrying.
+3. Return the actual URLs, project directory and both restart commands. The browser saves local conversations. The server keeps context in memory, so start a fresh conversation after restarting it. This setup is for a personal computer. Keep the unauthenticated API off the public internet.
 
 <details>
 <summary>Development and preview without a key</summary>

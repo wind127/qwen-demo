@@ -1,38 +1,28 @@
-# 千问 App Demo · 一条流式回复，两块屏幕
-
-**在做 AI 聊天客户端？先发一句「你好」，看文字、列表和代码一段段出现。** Android 和 Web 共用一套 SSE 接口。现场没有模型密钥，也能用本地模拟回复调试渲染、取消和重试。
+# 千问聊天示例 · 一套流式接口，三个客户端
 
 [English](README.md) · **简体中文** · **[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
 
-![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
+**做聊天客户端时，回复到一半点了取消，界面会怎样？** 先用模拟回复调试列表、代码块、取消和重试。Android、Web 和 iOS 共用同一套 SSE 流式接口。
 
 ![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 
 ## 一键部署
 
-复制给能操作本机终端的 AI 助手。默认部署电脑浏览器和服务端，使用你自己的千问接口。手机端另见[启动 Android](#启动-android)。
-
 ```text
-按 https://github.com/wind127/qwen-demo 的 README.zh-CN.md「正式部署」接入真实千问，验证流式对话并给我入口，缺配置再提示我本机补齐。
+在本机按 https://github.com/wind127/qwen-demo 启动免密钥 Web 示例，验证模拟流式回复后给我网址。
 ```
-
-### 正式部署
-
-1. 按下方步骤安装并构建。复用已有配置。检查服务端 [环境变量](#环境变量)，只有缺少有效密钥时才提示用户在本机填写，勿打印密钥或放进 Web 构建。模型或网关与账号不匹配时只提示对应项。
-2. 启动两个服务。检查 [服务状态](http://127.0.0.1:8787/health) 中 `modelMode` 为 `qwen`，再在 [Web](http://127.0.0.1:5173) 发一条无敏感内容的短问题，确认有分段内容并正常结束。请求可能计费。**出现「已切换到本地模拟回复」、固定模拟列表或空回答时，仍未接通**，检查密钥、模型权限和网关后重试。
-3. 给出实际地址、项目目录和两个重启命令。浏览器保存本地会话，服务端上下文只在内存中，重启服务后建议新建对话。此设置用于个人电脑，请勿将未鉴权的接口直接开放到公网。
 
 ## 快速复现
 
-准备 Git、Node.js 22.12+ 和 pnpm 10.15.1。只用 Web 无需 Android SDK。已有仓库在原目录执行安装即可。
+准备 Git、Node.js 22.12+ 和 pnpm 10.15.1。用全新目录试玩，确保终端和项目中都没有设置 `DASHSCOPE_API_KEY` 或 `QWEN_API_KEY`。无需 Android SDK，也不调用付费模型。
 
 ```sh
 git clone https://github.com/wind127/qwen-demo.git
 cd qwen-demo
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 ```
 
-在 `apps/server/.env` 填写 `DASHSCOPE_API_KEY`，电脑单机使用时设 `HOST=127.0.0.1`、`WEB_ORIGIN=http://127.0.0.1:5173`。在 `apps/web/.env.local` 设置 `VITE_API_BASE_URL=http://127.0.0.1:8787`。保留已有配置，端口不同时同步调整这两处地址。运行构建并启动服务端。
+在 `apps/server/.env` 分两行设置 `HOST=127.0.0.1` 和 `WEB_ORIGIN=http://127.0.0.1:5173`。在 `apps/web/.env.local` 设置 `VITE_API_BASE_URL=http://127.0.0.1:8787`。复用已有目录时保留原配置。
 
 ```sh
 pnpm --filter @qianwen/web build
@@ -45,7 +35,19 @@ pnpm start:server
 pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort
 ```
 
+打开[服务状态](http://127.0.0.1:8787/health)，确认 `modelMode` 为 `mock`。在 [Web 界面](http://127.0.0.1:5173)发送「你好」，观察回复逐段显示。
+
 在两个终端分别按 Ctrl+C 停止。下次只需运行 `pnpm start:server` 和上面的 `preview` 命令。改变 Web 的 API 地址后重新构建。
+
+![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
+
+### 正式部署
+
+要接入真实千问，请在 `apps/server/.env` 中设置 `DASHSCOPE_API_KEY`，重启服务端。密钥只保存在服务端，模型请求可能计费。
+
+1. 按上方步骤安装并构建。复用已有配置。检查服务端 [环境变量](#环境变量)，只有缺少有效密钥时才提示用户在本机填写，勿打印密钥或放进 Web 构建。模型或网关与账号不匹配时只提示对应项。
+2. 启动两个服务。检查 [服务状态](http://127.0.0.1:8787/health) 中 `modelMode` 为 `qwen`，再在 [Web](http://127.0.0.1:5173) 发一条无敏感内容的短问题，确认有分段内容并正常结束。请求可能计费。**出现「已切换到本地模拟回复」、固定模拟列表或空回答时，仍未接通**，检查密钥、模型权限和网关后重试。
+3. 给出实际地址、项目目录和两个重启命令。浏览器保存本地会话，服务端上下文只在内存中，重启服务后建议新建对话。此设置用于个人电脑，请勿将未鉴权的接口直接开放到公网。
 
 <details>
 <summary>可选 · 开发和无密钥预览</summary>
