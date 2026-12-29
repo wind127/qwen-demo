@@ -6,13 +6,17 @@
 
 ![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 
-## 一键部署
+<a id="一键部署"></a>
+
+## 快速开始
 
 ```text
-在本机按 https://github.com/wind127/qwen-demo 启动免密钥 Web 示例，验证模拟流式回复后给我网址。
+请在本机新目录启动 https://github.com/wind127/qwen-demo 的免密钥 Web 示例，先核对 /health 为 mock 模式再发消息，验证 SSE 流式回复并返回网页地址。
 ```
 
-## 快速复现
+<a id="快速复现"></a>
+
+### 安装依赖
 
 准备 Git、Node.js 22.12+ 和 pnpm 10.15.1。用全新目录试玩，确保终端和项目中都没有设置 `DASHSCOPE_API_KEY` 或 `QWEN_API_KEY`。无需 Android SDK，也不调用付费模型。
 
@@ -22,7 +26,22 @@ cd qwen-demo
 pnpm install --frozen-lockfile --ignore-scripts
 ```
 
-在 `apps/server/.env` 分两行设置 `HOST=127.0.0.1` 和 `WEB_ORIGIN=http://127.0.0.1:5173`。在 `apps/web/.env.local` 设置 `VITE_API_BASE_URL=http://127.0.0.1:8787`。复用已有目录时保留原配置。
+**创建两个配置文件。** 以下路径都从仓库根目录算起。每段内容只复制到对应文件。如果文件已存在，保留原配置，另用新目录运行免密钥示例。
+
+**服务端** · `apps/server/.env`
+
+```dotenv
+HOST=127.0.0.1
+WEB_ORIGIN=http://127.0.0.1:5173
+```
+
+**网页端** · `apps/web/.env.local`
+
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8787
+```
+
+**第一个终端。** 在仓库根目录构建网页并启动服务端。
 
 ```sh
 pnpm --filter @qianwen/web build
@@ -35,7 +54,7 @@ pnpm start:server
 pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-打开[服务状态](http://127.0.0.1:8787/health)，确认 `modelMode` 为 `mock`。在 [Web 界面](http://127.0.0.1:5173)发送「你好」，观察回复逐段显示。
+**发消息前**先打开[服务状态](http://127.0.0.1:8787/health)，仅当 `modelMode` 为 `mock` 时继续，否则先停下来核对两个密钥设置。在 [Web 界面](http://127.0.0.1:5173)发送「你好」，观察回复逐段显示。
 
 在 Web、Android 或 iOS 输入区旁选择 **English**，发送 `Hello`，模拟回复中应出现 `I am the Qwen Demo assistant`。选择 **中文** 可切回。各端分别记住选择，影响输入区和后续模拟回复（含回退回复）。历史消息、其他页面和真实模型回复保留原有语言。调用任一聊天接口时可设置 `X-Demo-Language: en`，默认中文。
 

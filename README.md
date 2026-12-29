@@ -6,13 +6,15 @@
 
 ![A Fastify server streams a mock reply. The browser renders a list and a TypeScript code block with a copy button.](docs/screenshots/web-stream.gif)
 
-## Set up the demo
-
-```text
-Follow https://github.com/wind127/qwen-demo to run the key-free local web demo, verify a mock SSE reply and give me the URL.
-```
+<a id="set-up-the-demo"></a>
 
 ## Quick start
+
+```text
+Run https://github.com/wind127/qwen-demo in a fresh local folder without API keys, confirm that /health reports mock mode before sending a message, verify a streamed SSE reply and return the web URL.
+```
+
+### Install the dependencies
 
 Start with a fresh checkout, Git, Node.js 22.12+ and pnpm 10.15.1. Leave both `DASHSCOPE_API_KEY` and `QWEN_API_KEY` unset in the shell and project for the mock demo. No Android SDK or paid call is needed.
 
@@ -22,7 +24,22 @@ cd qwen-demo
 pnpm install --frozen-lockfile --ignore-scripts
 ```
 
-In `apps/server/.env` set `HOST=127.0.0.1` and `WEB_ORIGIN=http://127.0.0.1:5173` on separate lines. In `apps/web/.env.local` set `VITE_API_BASE_URL=http://127.0.0.1:8787`. Keep existing settings if reusing a checkout.
+**Create two files.** Paste each block into the named file, relative to the repository root. If either file already exists, keep its settings and use a fresh checkout for the key-free demo.
+
+**Server** · `apps/server/.env`
+
+```dotenv
+HOST=127.0.0.1
+WEB_ORIGIN=http://127.0.0.1:5173
+```
+
+**Web client** · `apps/web/.env.local`
+
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8787
+```
+
+**First terminal.** From the repository root, build the web client and start the server.
 
 ```sh
 pnpm --filter @qianwen/web build
@@ -35,7 +52,7 @@ Open a second terminal in the same repository root and serve the local build.
 pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Check [server health](http://127.0.0.1:8787/health) for `modelMode` set to `mock`. Send “你好” in the [web client](http://127.0.0.1:5173) and watch the reply arrive in chunks.
+**Before sending a message**, check [server health](http://127.0.0.1:8787/health). Only continue if `modelMode` is `mock`. Otherwise stop and check both API key settings. Send `你好` in the [web client](http://127.0.0.1:5173) and watch the reply arrive in chunks.
 
 On Web, Android and iOS, choose **English** beside the composer. Send `Hello` and look for `I am the Qwen Demo assistant` in the streamed reply. Choose **中文** to switch back. The setting is local to each client and changes the composer and subsequent mock replies, including fallback replies. Existing messages, other screens and live model responses keep their own language. API clients can set `X-Demo-Language: en` on either chat endpoint. The default is Chinese.
 
