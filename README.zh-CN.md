@@ -37,6 +37,8 @@ pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --stri
 
 打开[服务状态](http://127.0.0.1:8787/health)，确认 `modelMode` 为 `mock`。在 [Web 界面](http://127.0.0.1:5173)发送「你好」，观察回复逐段显示。
 
+在 Web、Android 或 iOS 输入区旁选择 **English**，发送 `Hello`，模拟回复中应出现 `I am the Qwen Demo assistant`。选择 **中文** 可切回。各端分别记住选择，影响输入区和后续模拟回复（含回退回复）。历史消息、其他页面和真实模型回复保留原有语言。调用任一聊天接口时可设置 `X-Demo-Language: en`，默认中文。
+
 在两个终端分别按 Ctrl+C 停止。下次只需运行 `pnpm start:server` 和上面的 `preview` 命令。改变 Web 的 API 地址后重新构建。
 
 ![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
@@ -64,7 +66,7 @@ pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --stri
 pnpm dev:android
 ```
 
-该命令会自动读取 `apps/android/local.properties` 的 SDK 路径，启动或复用 Pixel_7 等 AVD，构建 debug APK，安装到模拟器并打开 App。Android Emulator 默认通过 `http://10.0.2.2:8787` 访问宿主机服务端；如果未先启动 `pnpm dev:server`，App 仍会打开，但聊天会显示离线状态。
+该命令会自动读取 `apps/android/local.properties` 的 SDK 路径，启动或复用 Pixel_7 等 AVD，构建 debug APK，安装到模拟器并打开 App。模拟器默认按 [Android 构建配置](apps/android/app/build.gradle.kts) 中的 `QWEN_API_BASE_URL` 访问宿主机的 8787 端口。「服务状态」中可核对实际地址。真机请改用手机能访问的电脑地址并重新构建。如果未先启动 `pnpm dev:server`，App 仍会打开，但聊天会显示离线状态。
 
 也可以用 Android Studio 打开 `apps/android`，选择 Pixel 7 等模拟器运行 `app`。
 

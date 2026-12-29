@@ -68,7 +68,10 @@ class QianwenRepository(
         conversationId: String,
         message: String,
         onEvent: suspend (ChatStreamEvent) -> Unit
-    ) = api.streamChat(conversationId, message, onEvent)
+    ) = api.streamChat(
+        conversationId, message, onEvent,
+        english = context.getSharedPreferences("composer", 0).getBoolean("english", false)
+    )
 
     override suspend fun readSnapshot(): LocalSnapshotResult {
         val stored = context.qianwenDataStore.data.first()[snapshotKey]

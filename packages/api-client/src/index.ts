@@ -16,6 +16,7 @@ export interface ApiClientOptions {
 }
 
 export interface StreamChatOptions {
+  mockLanguage?: "en" | "zh";
   signal?: AbortSignal;
   onEvent?: (event: ChatStreamEvent) => void;
 }
@@ -88,7 +89,8 @@ export function createApiClient(options: ApiClientOptions) {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          accept: "text/event-stream"
+          accept: "text/event-stream",
+          ...(streamOptions.mockLanguage === "en" ? { "x-demo-language": "en" } : {})
         },
         body: JSON.stringify(body),
         signal: streamOptions.signal

@@ -17,6 +17,22 @@ describe("Qianwen web app", () => {
     });
   });
 
+  it("keeps the draft when changing the composer and requests an English mock reply", async () => {
+    const fetchSpy = vi.fn(mockFetch);
+    vi.stubGlobal("fetch", fetchSpy);
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("服务端 mock");
+    await user.type(screen.getByPlaceholderText("给千问发送消息..."), "原文");
+    await user.click(screen.getByRole("button", { name: "English" }));
+    expect(screen.getByPlaceholderText("Message Qwen...")).toHaveValue("原文");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText(/千问 Demo 助手/);
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/chat/stream"), expect.objectContaining({
+      headers: expect.objectContaining({ "x-demo-language": "en" })
+    }));
+  });
+
   it("creates a conversation, sends a streamed message and persists history", async () => {
     vi.stubGlobal("fetch", vi.fn(mockFetch));
     const user = userEvent.setup();

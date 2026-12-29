@@ -18,7 +18,7 @@ export function createModelProvider(options: ModelProviderOptions) {
       })
     : null;
 
-  async function generateReply(messages: ChatMessage[]) {
+  async function generateReply(messages: ChatMessage[], english = false) {
     if (client) {
       try {
         const completion = await client.chat.completions.create({
@@ -32,14 +32,14 @@ export function createModelProvider(options: ModelProviderOptions) {
           return content;
         }
       } catch {
-        return createMockReply(messages, true);
+        return createMockReply(messages, true, english);
       }
     }
 
-    return createMockReply(messages, false);
+    return createMockReply(messages, false, english);
   }
 
-  async function* streamReply(messages: ChatMessage[]) {
+  async function* streamReply(messages: ChatMessage[], english = false) {
     if (client) {
       try {
         const stream = await client.chat.completions.create({
@@ -57,12 +57,12 @@ export function createModelProvider(options: ModelProviderOptions) {
         }
         return;
       } catch {
-        yield* streamMockReply(messages, options.mockDelayMs ?? 20, true);
+        yield* streamMockReply(messages, options.mockDelayMs ?? 20, true, english);
         return;
       }
     }
 
-    yield* streamMockReply(messages, options.mockDelayMs ?? 20, false);
+    yield* streamMockReply(messages, options.mockDelayMs ?? 20, false, english);
   }
 
   return {
@@ -88,9 +88,24 @@ function toModelMessages(messages: ChatMessage[]): OpenAI.Chat.Completions.ChatC
   ];
 }
 
-function createMockReply(messages: ChatMessage[], fallbackFromQwen: boolean) {
+function createMockReply(messages: ChatMessage[], fallbackFromQwen: boolean, english: boolean) {
   const latestUserMessage = [...messages].reverse().find((message) => message.role === "user");
   const userText = latestUserMessage?.content.trim() || "你好";
+  if (english) {
+    const note = fallbackFromQwen ? "Qwen is unavailable. Using a local mock reply.\n\n" : "";
+    return `${note}I am the Qwen Demo assistant. You asked: **${userText}**.
+
+This is a simulated streaming response.
+
+- Conversations are saved in your local history.
+- The same server can connect to Qwen.
+- The client renders Markdown and code blocks.
+
+\`\`\`ts
+const brand = "Qwen";
+console.log(brand + " Demo completed a chat turn");
+\`\`\``;
+  }
   const fallbackNote = fallbackFromQwen ? "（真实模型暂不可用，已切换到本地模拟回复。）\n\n" : "";
 
   return `${fallbackNote}我是千问 Demo 助手，已经收到你的问题：**${userText}**。
@@ -107,8 +122,8 @@ console.log(\`\${brand} Demo 已完成一次问答闭环\`);
 \`\`\``;
 }
 
-async function* streamMockReply(messages: ChatMessage[], delayMs: number, fallbackFromQwen: boolean) {
-  const reply = createMockReply(messages, fallbackFromQwen);
+async function* streamMockReply(messages: ChatMessage[], delayMs: number, fallbackFromQwen: boolean, english: boolean) {
+  const reply = createMockReply(messages, fallbackFromQwen, english);
   const chunks = reply.match(/[\s\S]{1,12}/g) ?? [reply];
 
   for (const chunk of chunks) {

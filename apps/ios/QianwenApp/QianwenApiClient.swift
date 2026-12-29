@@ -69,6 +69,7 @@ final class QianwenApiClient {
         var request = URLRequest(url: baseURL.appendingPathComponent("chat/stream"))
         request.httpMethod = "POST"
         request.setValue("text/event-stream", forHTTPHeaderField: "accept")
+        request.setValue(UserDefaults.standard.bool(forKey: "qwenComposerEnglish") ? "en" : "zh", forHTTPHeaderField: "x-demo-language")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.httpBody = try encoder.encode(ChatRequest(conversationId: conversationId, message: message))
         let (bytes, response) = try await session.bytes(for: request)

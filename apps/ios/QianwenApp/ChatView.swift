@@ -3,6 +3,7 @@ import SwiftUI
 struct ChatView: View {
     let conversation: Conversation
     @EnvironmentObject private var store: QianwenStore
+    @AppStorage("qwenComposerEnglish") private var english = false
     @State private var draft = ""
 
     private var messages: [ChatMessage] {
@@ -120,13 +121,14 @@ struct ChatView: View {
             HStack(alignment: .bottom, spacing: 10) {
                 ZStack(alignment: .topLeading) {
                     if draft.isEmpty {
-                        Text("给千问发送消息...")
+                        Text(english ? "Message Qwen..." : "给千问发送消息...")
                             .font(.subheadline)
                             .foregroundStyle(QianwenPalette.textTertiary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 9)
                     }
                     TextEditor(text: $draft)
+                        .accessibilityLabel(english ? "Message Qwen" : "给千问发送消息")
                         .font(.subheadline)
                         .foregroundStyle(QianwenPalette.textPrimary)
                         .scrollContentBackground(.hidden)
@@ -146,7 +148,7 @@ struct ChatView: View {
                         .clipShape(Circle())
                 }
                 .disabled(!canSend)
-                .accessibilityLabel(store.sending ? "发送中" : "发送")
+                .accessibilityLabel(english ? (store.sending ? "Sending" : "Send") : (store.sending ? "发送中" : "发送"))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -158,9 +160,13 @@ struct ChatView: View {
             }
             .shadow(color: Color.black.opacity(0.05), radius: 8, y: 2)
 
-            Text("内容由 AI 生成，请注意核对关键信息")
-                .font(.caption2)
-                .foregroundStyle(QianwenPalette.textTertiary)
+            HStack {
+                Button(english ? "中文" : "English") { english.toggle() }
+                    .font(.caption)
+                Text(english ? "AI can make mistakes. Check important details." : "内容由 AI 生成，请注意核对关键信息")
+                    .font(.caption2)
+                    .foregroundStyle(QianwenPalette.textTertiary)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

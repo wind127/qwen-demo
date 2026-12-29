@@ -452,6 +452,8 @@ private fun ChatScreen(title: String, state: QianwenUiState, viewModel: QianwenV
 
 @Composable
 private fun StatusScreen(state: QianwenUiState, viewModel: QianwenViewModel) {
+    val preferences = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("composer", 0)
+    val english = preferences.getBoolean("english", false)
     val palette = LocalQianwenPalette.current
     Column(
         Modifier
@@ -462,7 +464,7 @@ private fun StatusScreen(state: QianwenUiState, viewModel: QianwenViewModel) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SimpleTopBar(title = "服务状态", onBack = { viewModel.navigate(NativeScreen.Conversations) })
+        SimpleTopBar(title = if (english) "Service status" else "服务状态", onBack = { viewModel.navigate(NativeScreen.Conversations) })
         StatusStrip(state)
         ErrorText(state.error)
         NoticeText(state.notice)
@@ -482,7 +484,8 @@ private fun StatusScreen(state: QianwenUiState, viewModel: QianwenViewModel) {
             }
         }
         Text(
-            "Android Emulator 访问宿主机服务端使用 http://10.0.2.2:8787；真机需要改成电脑局域网 IP。",
+            if (english) "The API address above comes from the app build. For a physical device, set QWEN_API_BASE_URL to a reachable address on your computer and rebuild."
+            else "上方 API 地址由构建配置提供。使用真机时，请将 QWEN_API_BASE_URL 设为手机能访问的电脑地址，然后重新构建。",
             color = palette.textTertiary,
             fontSize = 13.sp,
             lineHeight = 20.sp
@@ -509,7 +512,9 @@ private fun SettingsScreen(state: QianwenUiState, viewModel: QianwenViewModel) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SimpleTopBar(title = "调试设置", onBack = { viewModel.navigate(NativeScreen.Conversations) })
+        val language = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("composer", 0)
+        val english = language.getBoolean("english", false)
+        SimpleTopBar(title = if (english) "Debug settings" else "调试设置", onBack = { viewModel.navigate(NativeScreen.Conversations) })
         NoticeText(state.notice)
         Surface(
             color = palette.sidebar,
@@ -517,10 +522,14 @@ private fun SettingsScreen(state: QianwenUiState, viewModel: QianwenViewModel) {
             border = BorderStroke(1.dp, palette.borderDefault)
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                InfoLine("当前 API", state.apiBaseUrl, mono = true)
+                InfoLine(if (english) "Current API" else "当前 API", state.apiBaseUrl, mono = true)
                 HorizontalDivider(color = palette.borderSubtle)
-                Text("模拟器：10.0.2.2 会映射到开发电脑的 localhost。", color = palette.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
-                Text("真机：将 BuildConfig 中的 QWEN_API_BASE_URL 改为电脑局域网 IP。", color = palette.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
+                Text(
+                    if (english) "The Android emulator uses a host alias to reach the development computer's localhost."
+                    else "Android 模拟器默认通过宿主机别名连接开发电脑的 localhost。",
+                    color = palette.textSecondary, fontSize = 14.sp, lineHeight = 21.sp
+                )
+                Text(if (english) "On a physical device, configure QWEN_API_BASE_URL with the address of your computer on the same network." else "真机：将 BuildConfig 中的 QWEN_API_BASE_URL 改为电脑局域网 IP。", color = palette.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
                 Text("本地缓存：DataStore 保存最近会话、消息和选中会话。", color = palette.textSecondary, fontSize = 14.sp, lineHeight = 21.sp)
             }
         }
@@ -908,6 +917,8 @@ private fun MobileComposer(
     canSend: Boolean
 ) {
     val palette = LocalQianwenPalette.current
+    val preferences = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("composer", 0)
+    var english by remember { mutableStateOf(preferences.getBoolean("english", false)) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -920,17 +931,21 @@ private fun MobileComposer(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.horizontalScroll(rememberScrollState())
         ) {
-            ToolChip(Icons.Filled.AutoAwesome, "思考", onClick = { onTemplate("请一步一步思考：") })
-            ToolChip(Icons.Filled.Work, "办事", onClick = { onTemplate("请给出可执行办事方案：") })
-            ToolChip(Icons.Filled.Image, "AI生图", onClick = { onTemplate("请帮我写一段 AI 生图提示词：") })
-            ToolChip(Icons.Filled.CameraAlt, "拍题答疑", onClick = { onTemplate("请根据这道题逐步讲解：") })
-            ToolChip(Icons.Filled.CloudQueue, "服务状态", onClick = onStatus)
-            ToolChip(Icons.Filled.Delete, "清空", onClick = onClear)
+            ToolChip(Icons.Filled.AutoAwesome, if (english) "中文" else "English") {
+                english = !english
+                preferences.edit().putBoolean("english", english).apply()
+            }
+            ToolChip(Icons.Filled.AutoAwesome, if (english) "Reason" else "思考", onClick = { onTemplate(if (english) "Explain step by step: " else "请一步一步思考：") })
+            ToolChip(Icons.Filled.Work, if (english) "Plan" else "办事", onClick = { onTemplate(if (english) "Make an action plan for this: " else "请给出可执行办事方案：") })
+            ToolChip(Icons.Filled.Image, if (english) "Image" else "AI生图", onClick = { onTemplate(if (english) "Write an image prompt for this: " else "请帮我写一段 AI 生图提示词：") })
+            ToolChip(Icons.Filled.CameraAlt, if (english) "Explain" else "拍题答疑", onClick = { onTemplate(if (english) "Explain this question: " else "请根据这道题逐步讲解：") })
+            ToolChip(Icons.Filled.CloudQueue, if (english) "Server" else "服务状态", onClick = onStatus)
+            ToolChip(Icons.Filled.Delete, if (english) "Clear" else "清空", onClick = onClear)
             if (state.isStreaming) {
-                ToolChip(Icons.Filled.Close, "取消生成", onClick = onCancel)
+                ToolChip(Icons.Filled.Close, if (english) "Stop" else "取消生成", onClick = onCancel)
             }
             if (state.retryDraft != null && !state.isStreaming) {
-                ToolChip(Icons.Filled.Refresh, "重试", onClick = onRetry)
+                ToolChip(Icons.Filled.Refresh, if (english) "Retry" else "重试", onClick = onRetry)
             }
         }
         Surface(
@@ -963,13 +978,13 @@ private fun MobileComposer(
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         if (state.draft.isBlank()) {
-                            Text("给千问发送消息...", color = palette.textTertiary, fontSize = 15.sp)
+                            Text(if (english) "Message Qwen..." else "给千问发送消息...", color = palette.textTertiary, fontSize = 15.sp)
                         }
                         inner()
                     }
                 )
-                IconButton(onClick = { onTemplate("请根据这张图片或题目逐步讲解：") }, enabled = !state.isStreaming) {
-                    Icon(Icons.Filled.CameraAlt, contentDescription = "拍照", tint = palette.textSecondary, modifier = Modifier.size(20.dp))
+                IconButton(onClick = { onTemplate(if (english) "Explain this image or question: " else "请根据这张图片或题目逐步讲解：") }, enabled = !state.isStreaming) {
+                    Icon(Icons.Filled.CameraAlt, contentDescription = if (english) "Camera" else "拍照", tint = palette.textSecondary, modifier = Modifier.size(20.dp))
                 }
                 Surface(
                     onClick = onSend,
@@ -981,7 +996,7 @@ private fun MobileComposer(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
                             if (canSend) Icons.Filled.ArrowUpward else Icons.Filled.Add,
-                            contentDescription = "发送",
+                            contentDescription = if (english) "Send" else "发送",
                             tint = if (canSend && !state.isStreaming) palette.accentInk else palette.textTertiary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -990,7 +1005,7 @@ private fun MobileComposer(
             }
         }
         Text(
-            "内容由 AI 生成，请注意核对关键信息",
+            if (english) "AI can make mistakes. Check important details." else "内容由 AI 生成，请注意核对关键信息",
             color = palette.textTertiary,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,

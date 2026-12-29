@@ -61,11 +61,13 @@ class QianwenApiClient(
     suspend fun streamChat(
         conversationId: String,
         message: String,
-        onEvent: suspend (ChatStreamEvent) -> Unit
+        onEvent: suspend (ChatStreamEvent) -> Unit,
+        english: Boolean = false
     ) {
         val request = Request.Builder()
             .url("$baseUrl/chat/stream")
             .header("accept", "text/event-stream")
+            .header("x-demo-language", if (english) "en" else "zh")
             .post(json.encodeToString(ChatRequest(conversationId, message)).toRequestBody(contentType))
             .build()
         val call = client.newCall(request)

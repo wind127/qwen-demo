@@ -37,6 +37,8 @@ pnpm --filter @qianwen/web exec vite preview --host 127.0.0.1 --port 5173 --stri
 
 Check [server health](http://127.0.0.1:8787/health) for `modelMode` set to `mock`. Send “你好” in the [web client](http://127.0.0.1:5173) and watch the reply arrive in chunks.
 
+On Web, Android and iOS, choose **English** beside the composer. Send `Hello` and look for `I am the Qwen Demo assistant` in the streamed reply. Choose **中文** to switch back. The setting is local to each client and changes the composer and subsequent mock replies, including fallback replies. Existing messages, other screens and live model responses keep their own language. API clients can set `X-Demo-Language: en` on either chat endpoint. The default is Chinese.
+
 Press Ctrl+C in each terminal to stop. Next time, run `pnpm start:server` and the `preview` command above. Rebuild the web client whenever its API address changes.
 
 ![protocol](https://img.shields.io/badge/protocol-SSE%20Streaming-007f72?style=flat-square) ![clients](https://img.shields.io/badge/clients-Kotlin%20Android%20%7C%20Web%20%7C%20iOS-3265bc?style=flat-square) ![server](https://img.shields.io/badge/server-Fastify-536579?style=flat-square) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE)
@@ -64,7 +66,7 @@ Install Android Studio or Android SDK 35. The emulator connects to the host mach
 pnpm dev:android
 ```
 
-This reads the SDK path from `apps/android/local.properties`, starts or reuses an AVD such as Pixel_7, builds the debug APK, installs it in the emulator and opens the app. Android Emulator uses `http://10.0.2.2:8787` by default to reach the host. If you haven't started `pnpm dev:server`, the app still opens but chat shows an offline status.
+This reads the SDK path from `apps/android/local.properties`, starts or reuses an AVD such as Pixel_7, builds the debug APK, installs it in the emulator and opens the app. The emulator connects to port 8787 on the host through the default `QWEN_API_BASE_URL` in [the Android build configuration](apps/android/app/build.gradle.kts). Check the active address in **Service status**. For a physical device, set a reachable host URL in that configuration and rebuild. If you haven't started `pnpm dev:server`, the app still opens but chat shows an offline status.
 
 You can also open `apps/android` in Android Studio, choose an emulator such as Pixel 7 and run `app`.
 

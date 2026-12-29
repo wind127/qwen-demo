@@ -117,7 +117,7 @@ export function buildApp(options: BuildAppOptions = {}) {
     });
 
     try {
-      const content = await modelProvider.generateReply(store.listMessages(conversation.id));
+      const content = await modelProvider.generateReply(store.listMessages(conversation.id), request.headers["x-demo-language"] === "en");
       const completedMessage = store.updateMessage(assistantMessage.id, {
         content,
         status: "sent"
@@ -169,7 +169,7 @@ export function buildApp(options: BuildAppOptions = {}) {
 
     let content = "";
     try {
-      for await (const delta of streamReply(store.listMessages(conversation.id))) {
+      for await (const delta of streamReply(store.listMessages(conversation.id), request.headers["x-demo-language"] === "en")) {
         content += delta;
         sendSse(reply, {
           type: "delta",

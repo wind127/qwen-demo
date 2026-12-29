@@ -399,6 +399,10 @@ export function App() {
     [api, cancelRenameConversation, editingTitle, showNotice]
   );
 
+  const [english, setEnglish] = useState(() => {
+    try { return localStorage.getItem("qwen-composer-language") === "en"; }
+    catch { return false; }
+  });
   const handleSend = useCallback(async (retryPrompt?: string) => {
     const prompt = (retryPrompt ?? draft).trim();
     if (!prompt || isSending) {
@@ -426,6 +430,7 @@ export function App() {
         },
         {
           signal: abortController.signal,
+          mockLanguage: english ? "en" : "zh",
           onEvent: (event) => {
             applyStreamEvent(event, setConversations, setMessagesByConversation, setSelectedConversationId);
           }
@@ -437,13 +442,13 @@ export function App() {
         setError("已取消本次生成，可继续编辑后重试。");
         showNotice("已取消生成。");
       } else {
-        setError("发送失败，请确认服务端已启动后重试。");
+        setError(english ? "Could not send. Check the server and retry." : "发送失败，请确认服务端已启动后重试。");
       }
     } finally {
       streamAbortRef.current = null;
       setIsSending(false);
     }
-  }, [api, createConversation, draft, isSending, selectedConversation, showNotice]);
+  }, [api, createConversation, draft, english, isSending, selectedConversation, showNotice]);
 
   const handleCancelSend = useCallback(() => {
     streamAbortRef.current?.abort();
@@ -836,69 +841,74 @@ export function App() {
                   void handleSend();
                 }
               }}
-              placeholder="给千问发送消息..."
+              placeholder={english ? "Message Qwen..." : "给千问发送消息..."}
               rows={1}
             />
-            <div className="composer-toolbar" aria-label="输入工具栏">
+            <div className="composer-toolbar" aria-label={english ? "Message tools" : "输入工具栏"}>
               <div className="composer-tools">
+                <button type="button" className="tool-chip" onClick={() => {
+                  setEnglish(!english);
+                  try { localStorage.setItem("qwen-composer-language", english ? "zh" : "en"); }
+                  catch { /* In private mode keep this setting in memory. */ }
+                }}>{english ? "中文" : "English"}</button>
                 <button
                   type="button"
                   className="tool-icon"
-                  aria-label="添加内容"
-                  title="添加资料模板"
-                  onClick={() => appendDraftTemplate("请基于这段资料继续分析：", "已插入资料分析模板。")}
+                  aria-label={english ? "Add context" : "添加内容"}
+                  title={english ? "Add a context template" : "添加资料模板"}
+                  onClick={() => appendDraftTemplate(english ? "Analyze this material: " : "请基于这段资料继续分析：", english ? "Template added." : "已插入资料分析模板。")}
                 >
                   <Plus size={18} strokeWidth={2} />
                 </button>
                 <button
                   type="button"
                   className="tool-chip"
-                  onClick={() => appendDraftTemplate("请帮我拆成待办清单：", "已插入任务助理模板。")}
+                  onClick={() => appendDraftTemplate(english ? "Make a to-do list from this: " : "请帮我拆成待办清单：", english ? "Template added." : "已插入任务助理模板。")}
                 >
                   <ListChecks size={15} strokeWidth={1.9} />
-                  <span>任务助理</span>
+                  <span>{english ? "Tasks" : "任务助理"}</span>
                 </button>
                 <button
                   type="button"
                   className="tool-chip"
-                  onClick={() => appendDraftTemplate("请一步一步思考：", "已插入思考模板。")}
+                  onClick={() => appendDraftTemplate(english ? "Explain step by step: " : "请一步一步思考：", english ? "Template added." : "已插入思考模板。")}
                 >
                   <Brain size={15} strokeWidth={1.9} />
-                  <span>思考</span>
+                  <span>{english ? "Reason" : "思考"}</span>
                 </button>
                 <button
                   type="button"
                   className="tool-chip"
-                  onClick={() => appendDraftTemplate("请给出可执行办事方案：", "已插入办事模板。")}
+                  onClick={() => appendDraftTemplate(english ? "Make an action plan for this: " : "请给出可执行办事方案：", english ? "Template added." : "已插入办事模板。")}
                 >
                   <Briefcase size={15} strokeWidth={1.9} />
-                  <span>办事</span>
+                  <span>{english ? "Plan" : "办事"}</span>
                 </button>
                 <button
                   type="button"
                   className="tool-chip"
-                  onClick={() => appendDraftTemplate("请帮我写一段 AI 生图提示词：", "已插入 AI 生图提示词模板。")}
+                  onClick={() => appendDraftTemplate(english ? "Write an image prompt for this: " : "请帮我写一段 AI 生图提示词：", english ? "Template added." : "已插入 AI 生图提示词模板。")}
                 >
                   <Image size={15} strokeWidth={1.9} />
-                  <span>AI 生图</span>
+                  <span>{english ? "Image" : "AI 生图"}</span>
                 </button>
               </div>
               <div className="composer-actions">
                 {isSending ? (
-                  <button type="button" className="cancel-button" onClick={handleCancelSend} aria-label="取消生成" title="停止生成">
+                  <button type="button" className="cancel-button" onClick={handleCancelSend} aria-label={english ? "Stop" : "取消生成"} title={english ? "Stop" : "停止生成"}>
                     <Square size={13} fill="currentColor" strokeWidth={2} />
                   </button>
                 ) : null}
                 <button
                   type="button"
                   className="mic-button"
-                  aria-label="语音输入"
-                  title="语音整理模板"
-                  onClick={() => appendDraftTemplate("请把下面这段语音转写内容整理成要点：", "已插入语音整理模板。")}
+                  aria-label={english ? "Voice notes" : "语音输入"}
+                  title={english ? "Summarize a transcript" : "语音整理模板"}
+                  onClick={() => appendDraftTemplate(english ? "Summarize this transcript: " : "请把下面这段语音转写内容整理成要点：", english ? "Template added." : "已插入语音整理模板。")}
                 >
                   <Mic size={17} strokeWidth={1.9} />
                 </button>
-                <button className="send-button" type="submit" disabled={!draft.trim() || isSending} aria-label="发送消息">
+                <button className="send-button" type="submit" disabled={!draft.trim() || isSending} aria-label={english ? "Send" : "发送消息"}>
                   {isSending ? <Loader2 className="spinning" size={17} strokeWidth={2.2} /> : <ArrowUp size={18} strokeWidth={2.3} />}
                 </button>
               </div>

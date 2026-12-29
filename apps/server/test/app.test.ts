@@ -49,6 +49,18 @@ describe("qianwen server", () => {
     expect(messagesResponse.json().messages).toHaveLength(2);
   });
 
+  it("selects the mock language per request without translating user input", async () => {
+    for (const url of ["/chat", "/chat/stream"]) {
+      const payload = { message: "原文" };
+      const en = await app.inject({ method: "POST", url, headers: { "x-demo-language": "en" }, payload });
+      expect(en.statusCode).toBe(200);
+      expect(en.payload).toContain("Qwen Demo assistant");
+      expect(en.payload).toContain("原文");
+      const zh = await app.inject({ method: "POST", url, payload });
+      expect(zh.payload).toContain("千问 Demo 助手");
+    }
+  });
+
   it("streams mock chat events", async () => {
     const response = await app.inject({
       method: "POST",
