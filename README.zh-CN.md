@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · **[一键部署](#一键部署)** · [看 Android 界面](docs/screenshots/qwen-android-chat.png) · [演示脚本](docs/demo-runbook.md) · [架构说明](docs/architecture.md)
 
-**做聊天客户端时，回复到一半点了取消，界面会怎样？** 先用模拟回复调试列表、代码块、取消和重试。Android、Web 和 iOS 共用同一套 SSE 流式接口。
+**流式对话进行到一半，点了取消，聊天界面会怎样？** 不用密钥，先在网页上用模拟回复调试列表、代码块、取消和重试。安卓（Kotlin）和 iOS 客户端也使用这套 SSE 接口。
 
 ![Web 实录。Fastify 逐段推送模拟回复，浏览器依次排出列表和带复制按钮的 TypeScript 代码块](docs/screenshots/web-stream.gif)
 

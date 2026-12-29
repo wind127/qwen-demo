@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · **[Set up the demo](#set-up-the-demo)** · [Android preview](docs/screenshots/qwen-android-chat.png) · [Demo runbook](docs/demo-runbook.md) · [Architecture](docs/architecture.md)
 
-**Building a chat client? Test a partial reply before you spend a token.** Stream a list and a code block into the web UI, cancel mid-answer and retry. Android, web and iOS share the same server-sent events (SSE) API.
+**What happens when you cancel a streaming chat reply halfway through?** Test lists, code blocks, cancellation and retries in the web UI with mock replies and no API key. The Kotlin Android app and iOS client use the same server-sent events (SSE) API.
 
 ![A Fastify server streams a mock reply. The browser renders a list and a TypeScript code block with a copy button.](docs/screenshots/web-stream.gif)
 
