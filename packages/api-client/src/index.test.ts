@@ -79,3 +79,18 @@ describe("api client", () => {
     expect(events[2]).toMatchObject({ type: "done", message: { id: "m2", status: "sent" } });
   });
 });
+
+it("keeps CRLF events separate when the delimiter spans network chunks", async () => {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      for (const part of ['data: {"type":"delta","delta":"甲"}\r\n\r', '\ndata: {"type":"delta","delta":"乙"}\r\n\r\n']) {
+        controller.enqueue(encoder.encode(part));
+      }
+      controller.close();
+    }
+  });
+  const client = createApiClient({ baseUrl: "http://local.test", fetchImpl: async () => new Response(stream) });
+  const events = await client.streamChat({ message: "hi" });
+  expect(events).toMatchObject([{ delta: "甲" }, { delta: "乙" }]);
+});
