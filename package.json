@@ -18,7 +18,7 @@
     "check:repo": "node scripts/check-repository.mjs",
     "package:submission": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-submission.ps1",
     "build": "pnpm --filter @qianwen/shared build && pnpm --filter @qianwen/api-client build && pnpm --filter @qianwen/server build && pnpm --filter @qianwen/web build",
-    "test": "pnpm --filter @qianwen/shared test && pnpm --filter @qianwen/api-client test && pnpm --filter @qianwen/server test && pnpm --filter @qianwen/web test"
+    "test": "node --test scripts/check-repository.test.mjs && pnpm --filter @qianwen/shared test && pnpm --filter @qianwen/api-client test && pnpm --filter @qianwen/server test && pnpm --filter @qianwen/web test"
   },
   "devDependencies": {
     "typescript": "^5.9.2"
